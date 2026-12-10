@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BinBuddy — AI Waste Sorting Assistant</title>
+<meta name="description" content="BinBuddy tells you which bin an item goes in, why, and how to prep it. Beijing four-bin and international three-bin modes, with a built-in sort quiz.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316a34a'/%3E%3Cpath d='M9 10h14l-1.2 14a2 2 0 0 1-2 1.8H12.2a2 2 0 0 1-2-1.8L9 10z' fill='white'/%3E%3Crect x='10' y='6' width='12' height='2.6' rx='1.3' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#16a34a"/><path d="M9 10h14l-1.2 14a2 2 0 0 1-2 1.8H12.2a2 2 0 0 1-2-1.8L9 10z" fill="white"/><rect x="10" y="6" width="12" height="2.6" rx="1.3" fill="white"/></svg>
+      <h1>BinBuddy</h1>
+    </div>
+    <p class="tagline">Which bin does it go in? Ask, and find out in one tap.</p>
+  </header>
+
+  <div class="mode-toggle" role="group" aria-label="Sorting system">
+    <button type="button" data-mode="beijing" aria-pressed="true">Beijing · 北京</button>
+    <button type="button" data-mode="intl" aria-pressed="false">International</button>
+  </div>
+  <p class="mode-note" id="mode-note"></p>
+
+  <section class="card" aria-label="Bins">
+    <h2>Your bins</h2>
+    <div class="bins" id="bins"></div>
+  </section>
+
+  <section class="card" aria-label="Sort an item">
+    <h2>Sort an item</h2>
+    <p class="hint">Type what it is — even a messy description like “half-eaten sandwich in a plastic box”.</p>
+    <div class="search-row">
+      <input id="item-input" type="text" placeholder="e.g. greasy pizza box, AA battery…" autocomplete="off" aria-label="Item to sort">
+      <button class="btn" id="sort-btn" type="button">Sort it</button>
+    </div>
+    <div class="chips" aria-label="Common items">
+      <button class="chip" type="button" data-item="banana peel">banana peel</button>
+      <button class="chip" type="button" data-item="plastic water bottle">plastic water bottle</button>
+      <button class="chip" type="button" data-item="AA battery">AA battery</button>
+      <button class="chip" type="button" data-item="greasy pizza box">greasy pizza box</button>
+      <button class="chip" type="button" data-item="coffee cup with plastic lid">coffee cup with plastic lid</button>
+      <button class="chip" type="button" data-item="broken mirror">broken mirror</button>
+      <button class="chip" type="button" data-item="medicine blister pack">medicine blister pack</button>
+      <button class="chip" type="button" data-item="newspaper">newspaper</button>
+    </div>
+  </section>
+
+  <section class="card result hidden" id="result" aria-live="polite" aria-label="Result"></section>
+
+  <section class="card" aria-label="Recent lookups">
+    <h2>Recent lookups</h2>
+    <div id="history"><p class="hint">Nothing yet — your recent lookups will show up here.</p></div>
+  </section>
+
+  <section class="card" aria-label="Sort quiz">
+    <h2>Sort Quiz</h2>
+    <p class="hint">10 quick questions. Can you sort them all correctly?</p>
+    <div id="quiz-start">
+      <button class="btn green" id="quiz-start-btn" type="button">Start the quiz</button>
+    </div>
+    <div id="quiz-play" class="hidden">
+      <p class="quiz-progress" id="quiz-progress"></p>
+      <p class="quiz-q" id="quiz-q"></p>
+      <div class="quiz-opts" id="quiz-opts"></div>
+      <div class="quiz-feedback" id="quiz-feedback"></div>
+      <button class="btn secondary hidden" id="quiz-next" type="button">Next question</button>
+    </div>
+    <div id="quiz-end" class="hidden">
+      <p class="quiz-score" id="quiz-final"></p>
+      <p id="quiz-final-note"></p>
+      <button class="btn green" id="quiz-again" type="button">Play again</button>
+    </div>
+  </section>
+
+  <section class="card" aria-label="How it works">
+    <h2>How it works</h2>
+    <p class="hint">BinBuddy checks a built-in rulebook of 120+ common items first, so most answers are instant and work offline. For anything unusual, it asks a free AI service for a suggestion — and if that fails too, it says so instead of guessing. Sorting rules vary by city: these are general guidelines, so when in doubt, check your local council&rsquo;s waste guide.</p>
+  </section>
+
+  <footer>
+    <p>BinBuddy — built for Arbiter Hacks V1 · Theme track: Rethinking Waste.</p>
+    <p>Sorting rules are general guidance, not legal advice.</p>
+  </footer>
+
+</div>
+<script src="rules.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
