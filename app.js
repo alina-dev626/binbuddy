@@ -7,9 +7,7 @@
   'use strict';
 
   var R = window.BinBuddyRules;
-  var mode = 'beijing';
   var lastQuery = '';
-  var lastSource = '';
   var noApi = false;
   try {
     noApi = new URLSearchParams(window.location.search).get('noapi') === '1';
@@ -17,34 +15,13 @@
 
   var $ = function (id) { return document.getElementById(id); };
 
-  /* ---------- mode ---------- */
+  /* ---------- legend ---------- */
   function renderLegend() {
-    var list = R.BINS[mode];
-    var html = list.map(function (b) {
-      var zh = b.zh ? '<span class="zh">' + b.zh + '</span>' : '';
-      return '<div class="bin-chip" style="background:' + b.color + '"><b>' + b.name + '</b>' + zh +
+    var html = R.BINS.map(function (b) {
+      return '<div class="bin-chip" style="background:' + b.color + '"><b>' + b.name + '</b>' +
         '<span>' + b.desc + '</span></div>';
     }).join('');
     $('bins').innerHTML = html;
-    var note = mode === 'beijing'
-      ? 'Beijing\u2019s four-bin system. Tap International to switch.'
-      : 'Recycle / Compost / Landfill, plus drop-off for hazardous items.';
-    $('mode-note').textContent = note;
-    document.querySelectorAll('.mode-toggle button').forEach(function (btn) {
-      btn.setAttribute('aria-pressed', btn.dataset.mode === mode ? 'true' : 'false');
-    });
-  }
-
-  function setMode(next) {
-    if (next === mode) return;
-    mode = next;
-    renderLegend();
-    resetQuiz();
-    if (lastQuery && lastSource === 'local') {
-      lookup(lastQuery, true);
-    } else {
-      $('result').classList.add('hidden');
-    }
   }
 
   /* ---------- lookup ---------- */
@@ -57,22 +34,21 @@
   }
 
   function binBanner(bin, query) {
-    var zh = bin.zh ? '<div class="bin-zh">' + bin.zh + '</div>' : '';
     return '<div class="bin-banner" style="background:' + bin.color + '">' +
-      '<div class="bin-name">' + bin.name + '</div>' + zh + '</div>' +
+      '<div class="bin-name">' + bin.name + '</div></div>' +
       '<h3>' + escapeHtml(query) + '</h3>';
   }
 
   function renderLocal(query, found) {
     var rule = found.primary;
-    var bin = R.binFor(mode, rule);
+    var bin = R.binFor(rule);
     var html = binBanner(bin, query);
-    html += '<p>' + escapeHtml(R.whyFor(mode, rule)) + '</p>';
-    var prep = R.prepFor(mode, rule);
+    html += '<p>' + escapeHtml(R.whyFor(rule)) + '</p>';
+    var prep = R.prepFor(rule);
     if (prep) html += '<div class="prep"><b>Before you bin it:</b> ' + escapeHtml(prep) + '</div>';
     if (found.also.length) {
       var parts = found.also.map(function (r) {
-        var b = R.binFor(mode, r);
+        var b = R.binFor(r);
         return escapeHtml(r.k[0]) + ' &rarr; <b>' + b.name + '</b>';
       });
       html += '<div class="also"><b>Also in your sentence:</b> ' + parts.join(' &middot; ') + '</div>';
@@ -84,7 +60,7 @@
 
   function renderAi(query, ai) {
     var bin = null;
-    R.BINS[mode].forEach(function (b) { if (b.key === ai.bin) bin = b; });
+    R.BINS.forEach(function (b) { if (b.key === ai.bin) bin = b; });
     if (!bin) { renderUnsure(query); return; }
     var html = binBanner(bin, query);
     html += '<p>' + escapeHtml(ai.why) + '</p>';
@@ -124,7 +100,7 @@
   }
 
   function aiClassify(query) {
-    var bins = R.BINS[mode].map(function (b) { return b.key + ' (' + b.name + ')'; }).join(', ');
+    var bins = R.BINS.map(function (b) { return b.key + ' (' + b.name + ')'; }).join(', ');
     var prompt = 'You sort household waste. Bins: ' + bins +
       '. Item: "' + query.slice(0, 120) + '". ' +
       'Reply ONLY with JSON, no other text: {"bin":"<one bin key>","why":"one short sentence","prep":"one short prep step, or empty string"}.';
@@ -142,7 +118,7 @@
       var end = clean.lastIndexOf('}');
       if (start === -1 || end === -1 || end <= start) throw new Error('no JSON in reply');
       var obj = JSON.parse(clean.slice(start, end + 1));
-      var ok = R.BINS[mode].some(function (b) { return b.key === obj.bin; });
+      var ok = R.BINS.some(function (b) { return b.key === obj.bin; });
       if (!ok || typeof obj.why !== 'string' || !obj.why.trim()) throw new Error('bad bin in reply');
       return { bin: obj.bin, why: obj.why.trim(), prep: typeof obj.prep === 'string' ? obj.prep.trim() : '' };
     });
@@ -154,16 +130,13 @@
     lastQuery = query;
     var found = R.classifyLocal(query);
     if (found) {
-      lastSource = 'local';
       renderLocal(query, found);
       return;
     }
     if (noApi) {
-      lastSource = 'unsure';
       renderUnsure(query);
       return;
     }
-    lastSource = 'ai';
     var el = $('result');
     el.classList.remove('hidden', 'unsure');
     el.style.borderTopColor = '#6b7280';
@@ -173,7 +146,6 @@
       renderAi(query, ai);
     }).catch(function (err) {
       if (lastQuery !== query) return;
-      lastSource = 'unsure';
       if (err && err.message === 'rate-limited') renderRateLimited(query);
       else renderUnsure(query);
     });
@@ -186,12 +158,15 @@
   }
   function saveHistory(query, bin) {
     var list = loadHistory().filter(function (h) { return h.q.toLowerCase() !== query.toLowerCase(); });
-    list.unshift({ q: query, bin: bin.key, mode: mode, color: bin.color, ts: Date.now() });
+    list.unshift({ q: query, bin: bin.key, color: bin.color, ts: Date.now() });
     try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 8))); } catch (e) { /* storage full/blocked */ }
     renderHistory();
   }
   function renderHistory() {
-    var list = loadHistory().filter(function (h) { return h.mode === mode; });
+    /* keep only entries whose bin still exists (drops stale pre-change entries) */
+    var valid = {};
+    R.BINS.forEach(function (b) { valid[b.key] = true; });
+    var list = loadHistory().filter(function (h) { return valid[h.bin]; });
     var box = $('history');
     if (!list.length) { box.innerHTML = '<p class="hint">Nothing yet — your recent lookups will show up here.</p>'; return; }
     box.innerHTML = '<div class="history-list">' + list.map(function (h) {
@@ -234,10 +209,10 @@
     $('quiz-q').textContent = 'Where does this go: ' + item + '?';
     var opts = $('quiz-opts');
     opts.innerHTML = '';
-    R.BINS[mode].forEach(function (b) {
+    R.BINS.forEach(function (b) {
       var btn = document.createElement('button');
       btn.className = 'quiz-opt';
-      btn.textContent = b.zh ? b.name + ' · ' + b.zh : b.name;
+      btn.textContent = b.name;
       btn.style.borderColor = b.color;
       btn.onclick = function () { answerQuiz(btn, b.key, item); };
       opts.appendChild(btn);
@@ -251,21 +226,21 @@
     quiz.answered = true;
     var found = R.classifyLocal(item);
     var rule = found && found.primary;
-    var correct = rule ? (mode === 'beijing' ? rule.b : rule.i) : null;
+    var correct = rule ? rule.bin : null;
     var buttons = $('quiz-opts').querySelectorAll('.quiz-opt');
     buttons.forEach(function (b) { b.disabled = true; });
     var fb = $('quiz-feedback');
     if (picked === correct) {
       quiz.score++;
       btn.classList.add('correct');
-      fb.innerHTML = '<b>Correct.</b> ' + (rule ? escapeHtml(R.whyFor(mode, rule)) : '');
+      fb.innerHTML = '<b>Correct.</b> ' + (rule ? escapeHtml(R.whyFor(rule)) : '');
     } else {
       btn.classList.add('wrong');
       buttons.forEach(function (b) {
         if (b.textContent.indexOf(correctName(correct)) === 0) b.classList.add('correct');
       });
       fb.innerHTML = '<b>Not quite — it goes in ' + escapeHtml(correctName(correct)) + '.</b> ' +
-        (rule ? escapeHtml(R.whyFor(mode, rule)) : '');
+        (rule ? escapeHtml(R.whyFor(rule)) : '');
     }
     $('quiz-progress').textContent = 'Question ' + (quiz.i + 1) + ' of 10 · Score ' + quiz.score;
     $('quiz-next').classList.remove('hidden');
@@ -273,7 +248,7 @@
 
   function correctName(key) {
     var found = null;
-    R.BINS[mode].forEach(function (b) { if (b.key === key) found = b; });
+    R.BINS.forEach(function (b) { if (b.key === key) found = b; });
     return found ? found.name : key;
   }
 
@@ -313,9 +288,6 @@
   document.addEventListener('DOMContentLoaded', function () {
     renderLegend();
     renderHistory();
-    document.querySelectorAll('.mode-toggle button').forEach(function (btn) {
-      btn.addEventListener('click', function () { setMode(btn.dataset.mode); });
-    });
     $('sort-btn').addEventListener('click', function () { lookup($('item-input').value); });
     $('item-input').addEventListener('keydown', function (e) {
       if (e.key === 'Enter') lookup($('item-input').value);

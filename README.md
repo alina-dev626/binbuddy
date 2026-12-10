@@ -9,9 +9,9 @@ Built for **Arbiter Hacks V1** (Devpost), Theme track: **Rethinking Waste**.
 ## What it does
 
 - **Sort an item** — type an item or tap a common-item chip; get the bin (with colour), a one-line reason, and prep steps (rinse it, remove the lid…).
-- **Two rule systems, one toggle** — Beijing's four bins (Recyclable 可回收物 / Kitchen Waste 厨余垃圾 / Hazardous 有害垃圾 / Other 其他垃圾) and an international three-bin system (Recycle / Compost / Landfill, plus special drop-off for batteries and electronics).
+- **One rule system** — Recycle / Compost / Landfill, plus special drop-off for batteries and electronics.
 - **Two-layer engine** — a local keyword rulebook covering 120+ common items answers instantly and works offline; anything it doesn't know goes to the free Pollinations text API for an AI suggestion. If the API fails or times out, the app says so honestly instead of guessing or showing a raw error.
-- **Sort Quiz** — 10 quick questions in the current mode, with explanations for every answer.
+- **Sort Quiz** — 10 quick questions, with explanations for every answer.
 - **Recent lookups** — your last 8 searches, saved in localStorage, tap to look them up again.
 
 ## How to run
@@ -28,9 +28,9 @@ Or just open `index.html` in a browser (the AI fallback needs network access).
 
 ## How it works
 
-- `rules.js` — the bin definitions and the ~120-item rulebook, plus the matcher (normalises plurals, scores longer phrases higher so “greasy pizza box” beats “pizza box”, and spots a second item in the same sentence, e.g. the plastic box around a sandwich).
+- `rules.js` — the bin definitions and the ~135-item rulebook, plus the matcher (normalises plurals, scores longer phrases higher so “greasy pizza box” beats “pizza box”, and spots a second item in the same sentence, e.g. the plastic box around a sandwich).
 - `app.js` — UI, lookup flow (local rules → AI → honest “not sure”), history, and the quiz.
-- `style.css` — mobile-first styling, big tap targets, bin colours: blue recyclable, green kitchen/compost, red hazardous, grey other/landfill, amber special drop-off.
+- `style.css` — mobile-first styling, big tap targets, bin colours: blue recycle, green compost, grey landfill, amber special drop-off.
 
 Sorting rules vary by city — BinBuddy gives general guidance. When in doubt, check your local council's waste guide.
 
