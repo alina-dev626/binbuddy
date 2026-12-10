@@ -19,6 +19,7 @@
     <p class="tagline">Which bin does it go in? Ask, and find out in one tap.</p>
   </header>
 
+  <main>
   <section class="card" aria-label="Bins">
     <h2>Your bins</h2>
     <div class="bins" id="bins"></div>
@@ -43,7 +44,8 @@
     </div>
   </section>
 
-  <section class="card result hidden" id="result" aria-live="polite" aria-label="Result"></section>
+  <section class="card result hidden" id="result" aria-label="Result"></section>
+  <p id="result-live" class="visually-hidden" aria-live="polite"></p>
 
   <section class="card" aria-label="Recent lookups">
     <h2>Recent lookups</h2>
@@ -58,9 +60,11 @@
     </div>
     <div id="quiz-play" class="hidden">
       <p class="quiz-progress" id="quiz-progress"></p>
-      <p class="quiz-q" id="quiz-q"></p>
-      <div class="quiz-opts" id="quiz-opts"></div>
-      <div class="quiz-feedback" id="quiz-feedback"></div>
+      <fieldset class="quiz-group">
+        <legend class="quiz-q" id="quiz-q"></legend>
+        <div class="quiz-opts" id="quiz-opts"></div>
+      </fieldset>
+      <div class="quiz-feedback" id="quiz-feedback" role="status" aria-live="polite"></div>
       <button class="btn secondary hidden" id="quiz-next" type="button">Next question</button>
     </div>
     <div id="quiz-end" class="hidden">
@@ -74,6 +78,8 @@
     <h2>How it works</h2>
     <p class="hint">BinBuddy checks a built-in rulebook of 120+ common items first, so most answers are instant and work offline. For anything unusual, it asks a free AI service for a suggestion — and if that fails too, it says so instead of guessing. Sorting rules vary by city: these are general guidelines, so when in doubt, check your local council&rsquo;s waste guide.</p>
   </section>
+
+  </main>
 
   <footer>
     <p>BinBuddy — built for Arbiter Hacks V1 · Theme track: Rethinking Waste.</p>

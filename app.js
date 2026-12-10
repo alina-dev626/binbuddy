@@ -25,6 +25,19 @@
   }
 
   /* ---------- lookup ---------- */
+  /* Announce results to screen readers via a persistent live region.
+   * #result itself toggles visibility, so it cannot be the live region:
+   * many screen readers miss updates when an element goes from
+   * display:none to visible in the same update as text insertion. */
+  var announceTimer = null;
+  function announce(text) {
+    var live = $('result-live');
+    if (!live) return;
+    if (announceTimer) clearTimeout(announceTimer);
+    live.textContent = '';
+    announceTimer = setTimeout(function () { live.textContent = text; }, 30);
+  }
+
   function showResult(html, color) {
     var el = $('result');
     el.classList.remove('hidden', 'unsure');
@@ -55,6 +68,7 @@
     }
     html += '<span class="source-tag">Answered from local rules &mdash; works offline</span>';
     showResult(html, bin.color);
+    announce(query + ' goes in ' + bin.name + '. ' + R.whyFor(rule));
     saveHistory(query, bin);
   }
 
@@ -67,6 +81,7 @@
     if (ai.prep) html += '<div class="prep"><b>Before you bin it:</b> ' + escapeHtml(ai.prep) + '</div>';
     html += '<span class="source-tag">AI suggestion &mdash; not in the local rules, so please double-check</span>';
     showResult(html, bin.color);
+    announce(query + ' goes in ' + bin.name + '. ' + ai.why);
     saveHistory(query, bin);
   }
 
@@ -83,6 +98,7 @@
     el.classList.add('unsure');
     el.style.borderTopColor = '#d97706';
     el.innerHTML = html;
+    announce(query + ': AI lookup is rate-limited.');
   }
 
   function renderUnsure(query) {
@@ -97,6 +113,7 @@
     el.classList.add('unsure');
     el.style.borderTopColor = '#d97706';
     el.innerHTML = html;
+    announce(query + ': not sure yet.');
   }
 
   function aiClassify(query) {
@@ -141,6 +158,7 @@
     el.classList.remove('hidden', 'unsure');
     el.style.borderTopColor = '#6b7280';
     el.innerHTML = '<p>Asking the AI about &ldquo;' + escapeHtml(query) + '&rdquo;&hellip;</p>';
+    announce('Asking the AI about ' + query + '.');
     aiClassify(query).then(function (ai) {
       if (lastQuery !== query) return; /* a newer search started */
       renderAi(query, ai);
@@ -219,6 +237,9 @@
     });
     $('quiz-feedback').innerHTML = '';
     $('quiz-next').classList.add('hidden');
+    /* move keyboard focus to the first option of the new question */
+    var first = opts.querySelector('.quiz-opt');
+    if (first) first.focus();
   }
 
   function answerQuiz(btn, picked, item) {
@@ -244,6 +265,8 @@
     }
     $('quiz-progress').textContent = 'Question ' + (quiz.i + 1) + ' of 10 · Score ' + quiz.score;
     $('quiz-next').classList.remove('hidden');
+    /* the answered option is now disabled, so it would drop focus to <body> */
+    $('quiz-next').focus();
   }
 
   function correctName(key) {
@@ -264,6 +287,8 @@
         : quiz.score >= 7
           ? 'Solid work. Replay to catch the tricky ones.'
           : 'Tricky, right? The greasy and the tiny items are the ones that trip everyone up.';
+      /* #quiz-play (which held the focused Next button) is now hidden */
+      $('quiz-again').focus();
     } else {
       showQuestion();
     }
@@ -276,6 +301,7 @@
     $('quiz-start').classList.remove('hidden');
     $('quiz-play').classList.add('hidden');
     $('quiz-end').classList.add('hidden');
+    $('quiz-start-btn').focus();
   }
 
   function escapeHtml(s) {
