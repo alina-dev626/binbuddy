@@ -53,7 +53,7 @@
     el.classList.remove('hidden', 'unsure');
     el.style.borderTopColor = color;
     el.innerHTML = html;
-    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (typeof el.scrollIntoView === 'function') el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
   function binBanner(bin, query) {
