@@ -9,9 +9,9 @@
 
   var BINS = [
     { key: 'recycle', name: 'Recycle', color: '#2563eb', desc: 'Clean paper, cardboard, glass, metal and rigid plastic.' },
-    { key: 'compost', name: 'Compost', color: '#16a34a', desc: 'Food scraps and food-soiled paper.' },
+    { key: 'compost', name: 'Compost', color: '#15803d', desc: 'Food scraps and food-soiled paper.' },
     { key: 'landfill', name: 'Landfill', color: '#6b7280', desc: 'Everything that cannot be recycled or composted.' },
-    { key: 'special', name: 'Special drop-off', color: '#d97706', desc: 'Batteries, electronics and chemicals — never put in a bin.' }
+    { key: 'special', name: 'Special drop-off', color: '#b45309', desc: 'Batteries, electronics and chemicals — never put in a bin.' }
   ];
 
   var RULES = [
@@ -27,7 +27,7 @@
     { k: ['paper egg carton', 'egg carton'], bin: 'recycle', w: 'Paper egg cartons recycle — or compost them if they are stained.' },
     { k: ['cereal box'], bin: 'recycle', w: 'Thin cardboard boxes recycle like any other card.', p: 'Flatten it and take out the plastic liner bag.' },
     { k: ['clean pizza box', 'pizza box'], bin: 'recycle', w: 'A clean cardboard pizza box is just cardboard.', p: 'Make sure it is clean and grease-free — tear off any greasy parts first.' },
-    { k: ['paper cup'], bin: 'recycle', w: 'An uncoated paper cup recycles; a waxed or plastic-lined cup does not.', p: 'No lid, no sleeve, and it must be dry.' },
+    { k: ['paper cup'], bin: 'landfill', w: 'Almost all paper cups are lined with plastic or wax, so they cannot be recycled curbside.', p: 'Take the lid off first: a clean lid can recycle separately.' },
     { k: ['paper plate'], bin: 'recycle', w: 'A clean paper plate is recyclable paper.', p: 'Only if it is clean — a greasy one goes elsewhere.' },
     { k: ['shredded paper'], bin: 'recycle', w: 'Shredded paper recycles, but loose shreds jam sorting machines.', p: 'Put shreds in a paper bag and staple it shut.' },
     { k: ['sticky note', 'post-it', 'post it'], bin: 'recycle', w: 'Sticky notes are paper; the glue strip is negligible.' },
@@ -61,7 +61,7 @@
     { k: ['glass bottle', 'wine bottle', 'beer bottle'], bin: 'recycle', w: 'Glass bottles recycle forever without losing quality.', p: 'Rinse it out; no need to remove the label.' },
     { k: ['glass jar', 'jam jar', 'sauce jar', 'pickle jar'], bin: 'recycle', w: 'Glass jars recycle just like glass bottles.', p: 'Rinse it out and remove the metal lid — the lid recycles too.' },
     { k: ['perfume bottle'], bin: 'recycle', w: 'A glass perfume bottle is glass.', p: 'Remove the spray pump first.' },
-    { k: ['broken glass bottle', 'broken glass'], bin: 'recycle', w: 'Broken container glass still recycles.', p: 'Wrap sharp pieces in newspaper so nobody gets cut.' },
+    { k: ['broken glass bottle', 'broken glass'], bin: 'landfill', w: 'Broken glass shards contaminate paper recycling and can injure sorting workers, so they go to landfill.', p: 'Wrap sharp pieces in newspaper so nobody gets cut.' },
     { k: ['broken mirror', 'mirror'], bin: 'landfill', w: 'Mirrors have a reflective coating, so they melt differently from container glass.', p: 'Wrap the pieces in newspaper and tape them up so handlers stay safe.' },
     { k: ['drinking glass', 'window glass', 'glass pane', 'wine glass'], bin: 'landfill', w: 'Drinking and window glass are made to melt at a different temperature than bottles.', p: 'Wrap broken pieces so nobody gets cut.' },
 
@@ -69,9 +69,9 @@
     { k: ['aluminum can', 'aluminium can', 'soda can', 'beer can', 'coke can', 'tin can', 'food can', 'soup can', 'can'], bin: 'recycle', w: 'Metal cans are among the most valuable things to recycle.', p: 'Rinse it out; no need to remove the label.' },
     { k: ['aluminum foil', 'aluminium foil', 'tin foil', 'foil'], bin: 'recycle', w: 'Clean aluminium foil recycles.', p: 'Only if it is clean — scrunch it into a ball first.' },
     { k: ['foil container', 'foil tray', 'foil tray'], bin: 'recycle', w: 'Clean foil trays recycle with other aluminium.', p: 'Wipe off food first.' },
-    { k: ['dirty foil', 'greasy foil'], bin: 'landfill', w: 'Foil covered in food grease cannot be cleaned enough to recycle.' },
+    { k: ['dirty foil', 'greasy foil', 'dirty aluminum foil', 'greasy aluminum foil', 'dirty aluminium foil', 'greasy aluminium foil', 'dirty tin foil', 'greasy tin foil'], bin: 'landfill', w: 'Foil covered in food grease cannot be cleaned enough to recycle.' },
     { k: ['metal bottle cap', 'crown cap'], bin: 'recycle', w: 'Metal caps recycle with other metals.', p: 'Collect a few in a small tin so they do not fall through sorting.' },
-    { k: ['scrap metal', 'old pot', 'old pan', 'metal utensil', 'frying pan'], bin: 'recycle', w: 'Scrap metal is recyclable.', p: 'Remove any wooden or plastic handles if you can.' },
+    { k: ['scrap metal', 'old pot', 'old pan', 'metal utensil', 'frying pan'], bin: 'special', w: 'Cookware and scrap metal are not accepted in curbside recycling — take them to a scrap metal drop-off.', p: 'Remove any wooden or plastic handles if you can.' },
     { k: ['pet food can', 'cat food can', 'dog food can'], bin: 'recycle', w: 'Metal pet food cans recycle like any tin can.', p: 'Rinse it out.' },
 
     /* ---- Food & kitchen ---- */
@@ -186,8 +186,11 @@
       .join(' ');
   }
 
+  /* Same normalization as normalize(): hyphens and other punctuation
+   * become spaces, so a keyword like "q-tip" matches a query "q-tip"
+   * (which normalize() turns into "q tip"). */
   function normPhrase(p) {
-    return p.toLowerCase().split(' ').map(singularize).join(' ');
+    return normalize(p);
   }
 
   /* Phrase match that respects word boundaries: "cap" must not match

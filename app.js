@@ -7,7 +7,7 @@
   'use strict';
 
   var R = window.BinBuddyRules;
-  var lastQuery = '';
+  var lastReqId = 0; /* monotonically increasing lookup id: stale AI replies are ignored */
   var noApi = false;
   try {
     noApi = new URLSearchParams(window.location.search).get('noapi') === '1';
@@ -86,7 +86,7 @@
   }
 
   function renderRateLimited(query) {
-    var html = '<div class="bin-banner" style="background:#d97706">' +
+    var html = '<div class="bin-banner" style="background:#b45309">' +
       '<div class="bin-name">AI lookup is rate-limited</div></div>' +
       '<h3>' + escapeHtml(query) + '</h3>' +
       '<p>The free AI service allows 100 lookups a day per network, and this network has used them up. ' +
@@ -96,13 +96,13 @@
     var el = $('result');
     el.classList.remove('hidden');
     el.classList.add('unsure');
-    el.style.borderTopColor = '#d97706';
+    el.style.borderTopColor = '#b45309';
     el.innerHTML = html;
     announce(query + ': AI lookup is rate-limited.');
   }
 
   function renderUnsure(query) {
-    var html = '<div class="bin-banner" style="background:#d97706">' +
+    var html = '<div class="bin-banner" style="background:#b45309">' +
       '<div class="bin-name">Not sure yet</div></div>' +
       '<h3>' + escapeHtml(query) + '</h3>' +
       '<p>BinBuddy does not know this item, and the AI lookup did not answer. ' +
@@ -111,7 +111,7 @@
     var el = $('result');
     el.classList.remove('hidden');
     el.classList.add('unsure');
-    el.style.borderTopColor = '#d97706';
+    el.style.borderTopColor = '#b45309';
     el.innerHTML = html;
     announce(query + ': not sure yet.');
   }
@@ -126,6 +126,7 @@
     var timer = setTimeout(function () { ctrl.abort(); }, 15000);
     return fetch(url, { signal: ctrl.signal }).then(function (resp) {
       clearTimeout(timer);
+      if (resp.status === 429) throw new Error('rate-limited');
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       return resp.text();
     }).then(function (text) {
@@ -144,7 +145,7 @@
   function lookup(query, silent) {
     query = (query || '').trim();
     if (!query) return;
-    lastQuery = query;
+    var reqId = ++lastReqId; /* every lookup (local or AI) invalidates older in-flight AI replies */
     var found = R.classifyLocal(query);
     if (found) {
       renderLocal(query, found);
@@ -160,10 +161,10 @@
     el.innerHTML = '<p>Asking the AI about &ldquo;' + escapeHtml(query) + '&rdquo;&hellip;</p>';
     announce('Asking the AI about ' + query + '.');
     aiClassify(query).then(function (ai) {
-      if (lastQuery !== query) return; /* a newer search started */
+      if (reqId !== lastReqId) return; /* a newer search started */
       renderAi(query, ai);
     }).catch(function (err) {
-      if (lastQuery !== query) return;
+      if (reqId !== lastReqId) return;
       if (err && err.message === 'rate-limited') renderRateLimited(query);
       else renderUnsure(query);
     });
@@ -172,10 +173,13 @@
   /* ---------- history ---------- */
   var HISTORY_KEY = 'binbuddy-history-v1';
   function loadHistory() {
-    try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); } catch (e) { return []; }
+    try {
+      var parsed = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) { return []; }
   }
   function saveHistory(query, bin) {
-    var list = loadHistory().filter(function (h) { return h.q.toLowerCase() !== query.toLowerCase(); });
+    var list = loadHistory().filter(function (h) { return h && typeof h.q === 'string' && h.q.toLowerCase() !== query.toLowerCase(); });
     list.unshift({ q: query, bin: bin.key, color: bin.color, ts: Date.now() });
     try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 8))); } catch (e) { /* storage full/blocked */ }
     renderHistory();
@@ -184,7 +188,7 @@
     /* keep only entries whose bin still exists (drops stale pre-change entries) */
     var valid = {};
     R.BINS.forEach(function (b) { valid[b.key] = true; });
-    var list = loadHistory().filter(function (h) { return valid[h.bin]; });
+    var list = loadHistory().filter(function (h) { return h && valid[h.bin]; });
     var box = $('history');
     if (!list.length) { box.innerHTML = '<p class="hint">Nothing yet — your recent lookups will show up here.</p>'; return; }
     box.innerHTML = '<div class="history-list">' + list.map(function (h) {
